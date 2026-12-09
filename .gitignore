@@ -1,0 +1,14 @@
+# Compiled extensions and build intermediates
+**/*.so
+**/build/
+**/*.egg-info/
+
+# Python
+**/__pycache__/
+*.py[cod]
+.DS_Store
+
+# Run outputs and data
+/outputs/
+/data/
+/checkpoints/

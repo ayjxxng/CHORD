@@ -1,0 +1,20 @@
+# Python 3.10. Install PyTorch first, then `pip install -r requirements.txt`.
+
+torch>=2.4,<2.7
+numpy>=1.24
+pandas>=2.0
+scikit-learn>=1.3
+
+# Model components
+timm>=0.9
+einops>=0.7
+typing-inspect>=0.9
+safetensors>=0.4    # checkpoint format
+
+# Data
+h5py>=3.8
+mne>=1.6          # standard electrode montage
+openpyxl>=3.1
+rich>=13.0
+scipy>=1.10
+tqdm>=4.65
