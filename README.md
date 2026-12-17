@@ -1,7 +1,7 @@
 # CHORD: A State-Space EEG Foundation Model with Low-Rank Cross-Channel Coupling
 
 ![AAAI 2027](https://img.shields.io/badge/AAAI-2027-1F6FEB)
-[![arXiv](https://img.shields.io/badge/arXiv-XXXX.XXXXX-B31B1B?logo=arxiv&logoColor=white)](https://arxiv.org/abs/XXXX.XXXXX)
+[![arXiv](https://img.shields.io/badge/arXiv-2612.26484-B31B1B?logo=arxiv&logoColor=white)](https://arxiv.org/abs/2612.26484)
 [![Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-CHORD-FFD21E)](https://huggingface.co/ayjeong/CHORD)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
