@@ -20,7 +20,7 @@ from chord.model.channel_unification import ChannelUnification
 from chord.model.chord_mamba import CHORDMambaBlock
 from chord.model.embedder import PatchEmbedding
 from chord.model.frequency_embedder import FrequencyFeatureEmbedder
-from chord.model.heads import TemporalHead
+from chord.model.heads import ConcatHead, TemporalHead
 from chord.model.predictor import MLPPredictor
 
 
@@ -44,6 +44,8 @@ class CHORD(nn.Module):
         predictor_hidden_mult=2,
         decoder_n_heads=4,
         target_layers=1,
+        head="temporal",
+        num_patches=None,
     ):
         super().__init__()
         self.pretrain = pretrain
@@ -106,12 +108,18 @@ class CHORD(nn.Module):
                 nn.init.zeros_(linear.weight)
                 nn.init.zeros_(linear.bias)
                 self.fc = linear
-            else:
+            elif head == "concat":
+                if not num_patches:
+                    raise ValueError("the concat head needs num_patches (patches per window)")
+                self.fc = ConcatHead(num_queries * num_patches * embed_dim, num_classes)
+            elif head == "temporal":
                 self.fc = TemporalHead(
                     d_model=embed_dim,
                     num_classes=num_classes,
                     attn_hidden=embed_dim,
                 )
+            else:
+                raise ValueError(f"unknown head '{head}'")
 
     def forward(self, x, input_coords, input_chans=None, channel_mask=None,
                 bool_masked_pos=None):

@@ -37,3 +37,15 @@ class TemporalHead(nn.Module):
 
     def forward(self, x):
         return self.mlp(self.pool(x))
+
+
+class ConcatHead(nn.Module):
+    """Flatten the tokens, normalize, and classify with one linear layer."""
+
+    def __init__(self, in_dim, num_classes):
+        super().__init__()
+        self.norm = nn.BatchNorm1d(in_dim, affine=False)
+        self.linear = nn.Linear(in_dim, num_classes)
+
+    def forward(self, x):
+        return self.linear(self.norm(x.reshape(x.shape[0], -1)))

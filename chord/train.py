@@ -72,9 +72,15 @@ def get_args():
     g.add_argument("-b", "--batch_size", default=64, type=int)
     g.add_argument("-ep", "--epochs", default=50, type=int)
     g.add_argument("--patience", default=15, type=int)
+    g.add_argument("--mixup_alpha", default=None, type=float,
+                   help="Beta(alpha, alpha) mixup of training inputs; defaults to the dataset's "
+                        "value in the config (0 = off)")
 
     g = p.add_argument_group("transfer")
     g.add_argument("--tuning_mode", default="full", choices=["full", "lp"])
+    g.add_argument("--head", default="auto", choices=["auto", "temporal", "concat"],
+                   help="fine-tuning head; 'auto' uses the dataset's head from the config "
+                        "(temporal if none is given)")
     g.add_argument("--pretrained_ckpt", default=None, type=str,
                    help="pretrained checkpoint; omitted means training from scratch")
     g.add_argument("--save_ckpt_freq", default=0, type=int)
@@ -169,6 +175,11 @@ def main():
     input_chans = torch.tensor(chan_idx_np, dtype=torch.long, device=device)
 
     # --------------------------------------------------------------- model
+    head = spec.get("head", "temporal") if args.head == "auto" else args.head
+    if args.mixup_alpha is None:
+        args.mixup_alpha = spec.get("mixup_alpha", 0.0)
+    use_mixup = args.mixup_alpha > 0 and not is_regression and args.tuning_mode == "full"
+    num_patches = train_ds[0][0].shape[-1] // args.patch_size
     model = CHORD(
         num_classes=num_classes,
         embed_dim=args.embed_dim,
@@ -180,6 +191,8 @@ def main():
         patch_size=args.patch_size,
         pretrain=False,
         tuning_mode=args.tuning_mode,
+        head=head,
+        num_patches=num_patches,
     ).to(device)
 
     if args.pretrained_ckpt and is_master:
@@ -193,8 +206,9 @@ def main():
 
     trainable_params = [p for p in model.parameters() if p.requires_grad]
     if is_master:
-        logging.info(f"[model] {args.size} mode={mode}")
-        write_config(args.output_dir, args, {"mode": mode})
+        logging.info(f"[model] {args.size} mode={mode} head={head if args.tuning_mode == 'full' else 'linear'} "
+                     f"mixup_alpha={args.mixup_alpha if use_mixup else 0}")
+        write_config(args.output_dir, args, {"mode": mode, "head": head})
 
     # ------------------------------------------------------- loss / optim
     if is_regression:
@@ -250,6 +264,11 @@ def main():
             x = x.to(device, non_blocking=True)
             y = y.to(device, non_blocking=True)
             B, C, T = x.shape
+            if use_mixup:
+                lam = float(torch.distributions.Beta(args.mixup_alpha, args.mixup_alpha).sample())
+                lam = max(lam, 1.0 - lam)
+                perm = torch.randperm(B, device=device)
+                x = lam * x + (1.0 - lam) * x[perm]
             patches = x.view(B, C, T // args.patch_size, args.patch_size)
             coords = input_coords.unsqueeze(0).expand(B, -1, -1)
 
@@ -257,6 +276,8 @@ def main():
             logits = model(patches, input_coords=coords, input_chans=input_chans)
             if is_regression:
                 loss = criterion(logits.squeeze(-1).float(), y.float())
+            elif use_mixup:
+                loss = lam * criterion(logits, y) + (1.0 - lam) * criterion(logits, y[perm])
             else:
                 loss = criterion(logits, y)
 
