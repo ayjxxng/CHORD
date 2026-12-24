@@ -1,4 +1,4 @@
-# CHORD: A State-Space EEG Foundation Model with Low-Rank Cross-Channel Coupling
+# CHORD: A State-Space EEG Foundation Model with Low-Rank Cross-Channel Coupling (AAAI'27 Oral)
 
 ![AAAI 2027](https://img.shields.io/badge/AAAI-2027-1F6FEB)
 [![arXiv](https://img.shields.io/badge/arXiv-2612.26484-B31B1B?logo=arxiv&logoColor=white)](https://arxiv.org/abs/2612.26484)
